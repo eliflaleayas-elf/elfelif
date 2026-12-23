@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Award, HelpCircle, Minus, Plus, Trophy } from 'lucide-react';
+import { Award, HelpCircle, Minus, Plus, RotateCcw, Trophy } from 'lucide-react';
 import { sortStudentsByScore, type StudentRecord } from '../types/portal';
 
 interface ScoreboardSectionProps {
@@ -7,6 +7,7 @@ interface ScoreboardSectionProps {
   isAdmin: boolean;
   onOpenQuestionModal: () => void;
   onAdjustScore?: (student: StudentRecord, deltaPoints: number) => Promise<void>;
+  onResetScore?: (student: StudentRecord) => Promise<void>;
 }
 
 export function ScoreboardSection({
@@ -14,6 +15,7 @@ export function ScoreboardSection({
   isAdmin,
   onOpenQuestionModal,
   onAdjustScore,
+  onResetScore,
 }: ScoreboardSectionProps) {
   const rankedStudents = useMemo(() => sortStudentsByScore(students), [students]);
 
@@ -110,7 +112,7 @@ export function ScoreboardSection({
 
       {/* Full Ranked Scoreboard Table */}
       <div className="mt-5 bg-white border border-[#E6E0D5] rounded-xl overflow-hidden">
-        <div className="grid grid-cols-[44px_1fr_92px_92px] sm:grid-cols-[52px_1fr_110px_110px_120px] items-center gap-3 px-4 sm:px-5 py-3 bg-[#F8F5EE] border-b border-[#E6E0D5] text-xs font-medium text-[#6B6359]">
+        <div className="grid grid-cols-[40px_1fr_76px_130px] sm:grid-cols-[52px_1fr_100px_100px_175px] items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 bg-[#F8F5EE] border-b border-[#E6E0D5] text-xs font-medium text-[#6B6359]">
           <span className="font-mono text-center">Sıra</span>
           <span>Öğrenci</span>
           <span className="text-right">Doğru</span>
@@ -130,7 +132,7 @@ export function ScoreboardSection({
                 key={student.id}
                 className="px-4 sm:px-5 py-3.5 hover:bg-[#FBF9F5]/80 transition-colors"
               >
-                <div className="grid grid-cols-[44px_1fr_92px_92px] sm:grid-cols-[52px_1fr_110px_110px_120px] items-center gap-3">
+                <div className="grid grid-cols-[40px_1fr_76px_130px] sm:grid-cols-[52px_1fr_100px_100px_175px] items-center gap-2.5 sm:gap-3">
                   <span
                     className={`font-mono text-xs tabular-nums text-center font-semibold ${
                       hasPoints && rankNum === 1
@@ -192,6 +194,18 @@ export function ScoreboardSection({
                         className="w-7 h-7 rounded border border-[#E6E0D5] flex items-center justify-center text-[#57534E] hover:bg-[#F3EFE8] cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
+                      </button>
+                    )}
+                    {isAdmin && onResetScore && (
+                      <button
+                        type="button"
+                        disabled={student.quizScore === 0 && student.correctAnswers === 0}
+                        onClick={() => onResetScore(student)}
+                        aria-label={`${student.name} puanını sıfırla`}
+                        title="Puanı sıfırla (0)"
+                        className="w-7 h-7 rounded border border-[#E6E0D5] flex items-center justify-center text-[#57534E] hover:text-[#9F2B2B] hover:bg-[#9F2B2B]/8 disabled:opacity-35 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
                       </button>
                     )}
                   </div>

@@ -512,6 +512,14 @@ export default function App() {
     });
   };
 
+  const handleResetScore = async (student: StudentRecord): Promise<void> => {
+    if (student.quizScore === 0 && student.correctAnswers === 0) return;
+    await handleUpdateStudent(student, {
+      quizScore: 0,
+      correctAnswers: 0,
+    });
+  };
+
   const handleDeleteStudent = async (studentId: string): Promise<void> => {
     if (!isAdmin) return;
     const path = `students/${studentId}`;
@@ -876,6 +884,7 @@ export default function App() {
               isAdmin={isAdmin}
               onOpenQuestionModal={handleOpenQuestionModal}
               onAdjustScore={isAdmin ? handleAdjustScore : undefined}
+              onResetScore={isAdmin ? handleResetScore : undefined}
             />
 
             {/* Kudüs History Animations & Interactive Simulations Center */}

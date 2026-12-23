@@ -233,6 +233,16 @@ export function StudentTracker({
     }
   };
 
+  const handleResetStudentAttendance = async (student: StudentRecord) => {
+    if (student.attendanceCount === 0) return;
+    setBusyId(student.id);
+    try {
+      await onUpdateStudent(student, { attendanceCount: 0 });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleConfirmDelete = async (studentId: string) => {
     setBusyId(studentId);
     try {
@@ -490,7 +500,7 @@ export function StudentTracker({
       ) : (
         <div className="mt-5 bg-white border border-[#E6E0D5] rounded-xl overflow-hidden">
           {/* Desktop Table Header */}
-          <div className="hidden md:grid md:grid-cols-[44px_minmax(150px,1.2fr)_175px_135px_115px_minmax(140px,1.2fr)] items-center gap-4 px-5 py-3 bg-[#F8F5EE] border-b border-[#E6E0D5] text-xs font-medium text-[#6B6359]">
+          <div className="hidden md:grid md:grid-cols-[40px_minmax(135px,1.1fr)_165px_185px_110px_minmax(120px,1fr)] items-center gap-3 px-5 py-3 bg-[#F8F5EE] border-b border-[#E6E0D5] text-xs font-medium text-[#6B6359]">
             <span className="font-mono text-center">#</span>
             <span>Öğrenci</span>
             <span>Katılım Durumu</span>
@@ -560,7 +570,7 @@ export function StudentTracker({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col md:grid md:grid-cols-[44px_minmax(150px,1.2fr)_175px_135px_115px_minmax(140px,1.2fr)] md:items-center gap-3 md:gap-4">
+                    <div className="flex flex-col md:grid md:grid-cols-[40px_minmax(135px,1.1fr)_165px_185px_110px_minmax(120px,1fr)] md:items-center gap-3">
                       {/* Alphabetical Index */}
                       <span className="hidden md:block font-mono text-xs tabular-nums text-[#8C8377] text-center">
                         {String(index + 1).padStart(2, '0')}
@@ -632,15 +642,16 @@ export function StudentTracker({
                         <div className="flex items-center md:justify-center gap-2">
                           <span className="md:hidden text-xs text-[#6B6359]">Devam:</span>
                           {isAdmin ? (
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 disabled={isBusy || student.attendanceCount <= 0}
                                 onClick={() => handleAdjustCount(student, 'attendanceCount', -1)}
-                                aria-label={`${student.name} devam azalt`}
-                                className="w-8 h-8 rounded-md border border-[#E6E0D5] flex items-center justify-center text-[#57534E] hover:bg-[#F3EFE8] disabled:opacity-40 cursor-pointer"
+                                aria-label={`${student.name} devamını 1 düşür`}
+                                title="Devamı 1 düşür (-1)"
+                                className="px-2 h-8 min-w-[34px] rounded-md border border-[#E6E0D5] flex items-center justify-center font-mono text-xs font-semibold text-[#9F2B2B] hover:bg-[#9F2B2B]/8 hover:border-[#9F2B2B]/30 disabled:opacity-35 cursor-pointer transition-colors"
                               >
-                                <Minus className="w-3.5 h-3.5" />
+                                -1
                               </button>
                               <span
                                 className={`font-mono text-sm tabular-nums font-semibold w-7 text-center ${
@@ -655,10 +666,22 @@ export function StudentTracker({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleAdjustCount(student, 'attendanceCount', 1)}
-                                aria-label={`${student.name} devam artır`}
-                                className="w-8 h-8 rounded-md border border-[#E6E0D5] flex items-center justify-center text-[#57534E] hover:bg-[#F3EFE8] disabled:opacity-40 cursor-pointer"
+                                aria-label={`${student.name} devamını 1 artır`}
+                                title="Devamı 1 artır (+1)"
+                                className="px-2 h-8 min-w-[34px] rounded-md border border-[#E6E0D5] flex items-center justify-center font-mono text-xs font-semibold text-[#2D5A3D] hover:bg-[#2D5A3D]/8 hover:border-[#2D5A3D]/30 disabled:opacity-35 cursor-pointer transition-colors"
                               >
-                                <Plus className="w-3.5 h-3.5" />
+                                +1
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy || student.attendanceCount === 0}
+                                onClick={() => handleResetStudentAttendance(student)}
+                                aria-label={`${student.name} devamını sıfırla`}
+                                title="Devamı sıfırla (0)"
+                                className="inline-flex items-center gap-1 px-2 h-8 rounded-md border border-[#E6E0D5] text-[11px] font-medium text-[#57534E] hover:text-[#9F2B2B] hover:bg-[#9F2B2B]/8 hover:border-[#9F2B2B]/30 disabled:opacity-35 cursor-pointer transition-colors whitespace-nowrap"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Sıfırla</span>
                               </button>
                             </div>
                           ) : (
