@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "A student tracked alphabetically in Elif Ayas's Kudüs Ben'im project portal.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Full display name of the student."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["devam", "takipte", "ayrildi"],
+          "description": "Whether the student continues in the project (devam), needs follow-up (takipte), or left (ayrildi)."
+        },
+        "attendanceCount": {
+          "type": "number",
+          "description": "Count of attended project sessions (0 to 500)."
+        },
+        "completedTasks": {
+          "type": "number",
+          "description": "Count of completed project tasks (0 to 500)."
+        },
+        "quizScore": {
+          "type": "number",
+          "description": "Total quiz points earned by the student (+5 per correct answer, 0 to 5000)."
+        },
+        "correctAnswers": {
+          "type": "number",
+          "description": "Total count of correctly answered portal entry questions (0 to 1000)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Short teacher note visible on the portal."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the teacher who created or last updated the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["name", "status", "attendanceCount", "completedTasks", "note", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "An educational Kudüs game or interactive activity added by the teacher.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the educational game."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short instructions or description for students."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Bilgi Yarışması", "Kelime Oyunu", "Eşleştirme", "Harita & Keşif", "Etkinlik"],
+          "description": "Category of the game."
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(https://[^\\s]+)?$",
+          "description": "Optional HTTPS link to an external interactive game (e.g., Wordwall, Kahoot, LearningApps)."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Kolay", "Orta", "Zor"],
+          "description": "Difficulty level of the game."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the teacher who added the game."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["title", "description", "category", "url", "difficulty", "addedBy", "createdAt", "updatedAt"]
+    },
+    "WisdomItem": {
+      "title": "WisdomItem",
+      "description": "A Jerusalem quote, poem, concept, or historical note displayed in the rotating right sidebar.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["soz", "siir", "kavram", "not"],
+          "description": "Kind of Jerusalem item."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Headline or concept term."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Body of the quote, poem stanza, concept definition, or note."
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Poet, author, or historical reference."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the teacher who added the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["type", "title", "content", "source", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "A teacher notice or weekly project update published by Elif Ayas.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the announcement."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Content of the announcement."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether this announcement is highlighted."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the teacher who created the announcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["title", "body", "pinned", "addedBy", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed admin role."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Publicly readable student roster; writes strictly restricted to verified teacher admin."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/Game" },
+      "description": "Publicly readable educational games hub; writes strictly restricted to verified teacher admin."
+    },
+    "/wisdomItems/{itemId}": {
+      "schema": { "$ref": "#/entities/WisdomItem" },
+      "description": "Publicly readable custom Jerusalem quotes, poems, concepts, and notes added by the teacher."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Publicly readable project announcements published by the teacher."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Private admin allowlist documents; read restricted to self, client writes forbidden."
+    }
+  }
+}

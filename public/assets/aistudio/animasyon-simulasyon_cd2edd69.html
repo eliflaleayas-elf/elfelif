@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kudüs Ben'im — Kudüs Tarihi Animasyon ve Simülasyon Merkezi</title>
+  <style>
+    :root {
+      --teal: #009B72;
+      --teal-bright: #19C99B;
+      --gold: #C4A02D;
+      --gold-bright: #F0CB5A;
+      --navy: #0D1F2D;
+      --navy-card: #132A3C;
+      --cream: #FBF7EE;
+      --border: rgba(232, 197, 83, 0.3);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #091520;
+      color: #ECF3F9;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: rgba(13, 31, 45, 0.96);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand img { width: 46px; height: 46px; border-radius: 10px; object-fit: contain; padding: 2px; border: 2px solid var(--gold); background: #fff; }
+    .brand-t { font-size: 1.2rem; font-weight: 850; }
+    .brand-t span:first-child { color: var(--teal-bright); }
+    .brand-t span:last-child { color: var(--gold-bright); }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      color: #DCE9F5; text-decoration: none; font-size: 0.85rem; font-weight: 600;
+      padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .nav a:hover { background: var(--teal); color: #fff; }
+
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 20px 56px; }
+    .page-head { margin-bottom: 20px; }
+    .page-head h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 900; color: #fff; }
+    .page-head h1 span { color: var(--gold-bright); }
+    .page-head p { color: #A9C1D4; font-size: 0.96rem; margin-top: 4px; }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      background: var(--navy-card);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #CFE0EE;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-weight: 750;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tab-btn:hover { border-color: var(--teal-bright); transform: translateY(-2px); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(0, 155, 114, 0.32), rgba(196, 160, 45, 0.22));
+      border-color: var(--gold-bright);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+    }
+    .tab-icon { font-size: 1.35rem; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .stage-card {
+      background: var(--navy-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .stage-bar {
+      padding: 12px 18px;
+      background: rgba(8, 20, 30, 0.72);
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stage-title { font-weight: 800; font-size: 0.98rem; color: var(--gold-bright); }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #08131D;
+    }
+    .controls-row {
+      padding: 14px 18px;
+      background: rgba(8, 20, 30, 0.65);
+      border-top: 1px solid rgba(255,255,255,0.09);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: var(--teal-bright); color: #081822; }
+    .btn.secondary {
+      background: rgba(255,255,255,0.1);
+      color: #E7F0F7;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .btn.secondary:hover, .btn.secondary.active {
+      background: var(--gold);
+      color: #0D1F2D;
+      border-color: var(--gold-bright);
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 150px;
+      accent-color: var(--gold-bright);
+      cursor: pointer;
+    }
+
+    .info-card {
+      background: var(--navy-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .era-badge {
+      display: inline-block;
+      background: rgba(25, 201, 155, 0.18);
+      border: 1px solid rgba(25, 201, 155, 0.5);
+      color: #6AF0CA;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .info-card h2 {
+      font-size: 1.38rem;
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+    .info-card p {
+      color: #C7D8E6;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .fact-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .fact-list li {
+      background: rgba(255,255,255,0.05);
+      border-left: 3px solid var(--gold-bright);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      color: #E3EEF7;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #CFE0EE;
+      cursor: pointer;
+    }
+    .chip.active, .chip:hover {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal-bright);
+    }
+
+    .stat-bars { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .s-row label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; color: #D9E8F4; font-weight: 700; }
+    .bar-bg { height: 11px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+
+    @media (max-width: 960px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img src="gorseller/logo-kudus-benim-yatay.png" alt="Kudüs Ben'im Resmî Logosu" />
+      <div class="brand-t"><span>KUDÜS</span> <span>BEN'İM</span></div>
+    </a>
+    <nav class="nav">
+      <a href="index.html">Ana Merkez</a>
+      <a href="sunum-kudus-tarihi.html">Kudüs Tarihi Sunumu</a>
+      <a href="sunum-siyonizm.html">Siyonizm Sunumu</a>
+      <a href="yarisma.html">Bilgi Yarışması</a>
+      <a href="oyunlar/index.html">3D Oyunlar</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Kudüs Ben'im &mdash; <span>Animasyon ve Simülasyon Merkezi</span></h1>
+      <p>Kudüs tarihini, 144 dönümlük Harem-i Şerif mimarisini, İsra-Miraç &amp; Kıble değişimini ve Filistin'in modern dönem dönüşümünü canlı simülasyonlarla inceleyin.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="sim1"><span class="tab-icon">&#9203;</span>1. Zaman Makinesi Animasyonu</button>
+      <button class="tab-btn" data-tab="sim2"><span class="tab-icon">&#128332;</span>2. 144 Dönüm &amp; 7 Kapı Simülasyonu</button>
+      <button class="tab-btn" data-tab="sim3"><span class="tab-icon">&#127769;</span>3. İsra-Miraç &amp; Kıble Değişimi</button>
+      <button class="tab-btn" data-tab="sim4"><span class="tab-icon">&#128506;&#65039;</span>4. Filistin Dönüşüm Simülasyonu</button>
+    </div>
+
+    <!-- SIM 1: ZAMAN MAKINESI -->
+    <section id="sim1" class="panel active">
+      <div class="sim-grid">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <span class="stage-title" id="tm-stage-label">M.Ö. 1900 &mdash; Peygamberler Diyarı</span>
+            <span style="font-size:0.82rem;color:#9FC0D6;" id="tm-progress">Dönem 1 / 10</span>
+          </div>
+          <canvas id="canvasTimeline" width="840" height="460"></canvas>
+          <div class="controls-row">
+            <button class="btn" id="tm-play">&#9654; Animasyonu Oynat</button>
+            <button class="btn secondary" id="tm-prev">&larr; Önceki</button>
+            <button class="btn secondary" id="tm-next">Sonraki &rarr;</button>
+            <input type="range" id="tm-slider" min="0" max="9" step="1" value="0" />
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="era-badge" id="tm-year">M.Ö. 1900'ler</div>
+          <h2 id="tm-title">Hz. İbrahim ve Peygamberler Şehri</h2>
+          <p id="tm-desc"></p>
+          <ul class="fact-list" id="tm-facts"></ul>
+          <div style="font-size:0.78rem;color:#9BB6CA;font-weight:700;margin-top:8px;">DÖNEME HIZLI GEÇİŞ:</div>
+          <div class="chip-wrap" id="tm-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIM 2: 144 DONUM HAREM-I SERIF -->
+    <section id="sim2" class="panel">
+      <div class="sim-grid">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <span class="stage-title">Eski Kudüs &amp; 144 Dönümlük Mescid-i Aksa Etkileşimli Haritası</span>
+            <span style="font-size:0.8rem;color:#9FC0D6;">Haritadaki yapılara ve kapılara tıklayın</span>
+          </div>
+          <canvas id="canvasMap" width="840" height="480" style="cursor:pointer;"></canvas>
+          <div class="controls-row">
+            <button class="btn secondary active" data-time="day">&#9728;&#65039; Gündüz</button>
+            <button class="btn secondary" data-time="sunset">&#127751; Gün Batımı</button>
+            <button class="btn secondary" data-time="night">&#127769; Gece Kandilleri</button>
+            <button class="btn" id="map-toggle-flow">&#128694; Ziyaretçi Akışı: Açık</button>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="era-badge" id="map-cat">HAREM-İ ŞERİF MERKEZİ</div>
+          <h2 id="map-title">Kubbetü's-Sahra (691)</h2>
+          <p id="map-desc">Emevi Halifesi Abdülmelik b. Mervan tarafından Peygamber Efendimizin (s.a.s.) Miraç'a yükseldiği Muallak Kayası üzerine inşa edilen sekizgen planlı, altın kubbeli ve mavi çinili mukaddes yapıdır.</p>
+          <ul class="fact-list" id="map-facts">
+            <li>İslam dünyasındaki ayakta duran en eski tarihî dinî yapılardan biridir.</li>
+            <li>Kanuni Sultan Süleyman (1545–1546) dış cephe çinilerini yeniletmiştir.</li>
+            <li>Sultan II. Abdülhamid dış cepheye Hattat Muhammed Şefik'e Yasin Suresi'ni yazdırmıştır.</li>
+          </ul>
+          <div style="font-size:0.78rem;color:#9BB6CA;font-weight:700;">MEKÂNLAR VE 7 TARİHİ KAPI:</div>
+          <div class="chip-wrap" id="map-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIM 3: ISRA MIRAC & KIBLE -->
+    <section id="sim3" class="panel">
+      <div class="sim-grid">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <span class="stage-title" id="qibla-stage-title">İsra ve Miraç Gece Yolculuğu (621)</span>
+            <span style="font-size:0.8rem;color:#9FC0D6;" id="qibla-sub">Mekke &rarr; Kudüs &rarr; Miraç</span>
+          </div>
+          <canvas id="canvasIsra" width="840" height="460"></canvas>
+          <div class="controls-row">
+            <button class="btn" id="mode-isra">&#10024; İsra &amp; Miraç Animasyonu</button>
+            <button class="btn secondary" id="mode-qibla">&#129517; 624 Kıble Değişimi Simülasyonu</button>
+            <button class="btn secondary" id="qibla-trigger" style="display:none;">&#128260; Kıbleyi Kâbe'ye Çevir (Bakara 2/144)</button>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="era-badge" id="isra-badge">HİCRETTEN 1.5 YIL ÖNCE</div>
+          <h2 id="isra-title">Mescid-i Haram'dan Mescid-i Aksa'ya</h2>
+          <p id="isra-desc">
+            Peygamber Efendimiz (s.a.s.), Cebrail (a.s.) rehberliğinde bir gece Mekke'deki Mescid-i Haram'dan Kudüs'teki Mescid-i Aksa'ya götürüldü (İsra). Burada tüm peygamberlere imamlık yaptıktan sonra Allah'ın huzuruna yükseltildi (Miraç).
+          </p>
+          <ul class="fact-list" id="isra-facts">
+            <li><strong>Ayet:</strong> “Kulunu, bir gece Mescid-i Haram’dan çevresini mübarek kıldığımız Mescid-i Aksa’ya yürütenin şanı pek yücedir.” (İsra, 17/1)</li>
+            <li><strong>İlk Kıble:</strong> Müslümanlar hicretten sonra yaklaşık 17 ay namazlarını Kudüs'e (Mescid-i Aksa) dönerek kıldılar.</li>
+            <li><strong>Üç Mukaddes Mescid:</strong> Mescid-i Haram, Mescid-i Nebevî ve Mescid-i Aksa.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIM 4: FILISTIN TARIHSEL DONUSUM -->
+    <section id="sim4" class="panel">
+      <div class="sim-grid">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <span class="stage-title" id="pal-stage-title">1880–1917: Osmanlı Dönemi ve İlk Siyonist Girişimler</span>
+            <span style="font-size:0.82rem;color:#F0CB5A;font-weight:700;" id="pal-year-badge">1880 – 1917</span>
+          </div>
+          <canvas id="canvasPal" width="840" height="460"></canvas>
+          <div class="controls-row">
+            <button class="btn" id="pal-play">&#9654; Süreci Oynat</button>
+            <button class="btn secondary" id="pal-prev">&larr; Önceki</button>
+            <button class="btn secondary" id="pal-next">Sonraki &rarr;</button>
+            <input type="range" id="pal-slider" min="0" max="5" step="1" value="0" />
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="era-badge" id="pal-badge">100 SORUDA SİYONİZM KAYNAKLI</div>
+          <h2 id="pal-title">Osmanlı Barışı ve II. Abdülhamid'in Reddi</h2>
+          <p id="pal-desc"></p>
+          <div class="stat-bars">
+            <div class="s-row">
+              <label><span>Filistinli Yerleşim / Kontrol Oranı</span><span id="stat-pal-txt">%94</span></label>
+              <div class="bar-bg"><div class="bar-fill" id="bar-pal" style="width:94%;background:linear-gradient(90deg,#009B72,#26E0AE);"></div></div>
+            </div>
+            <div class="s-row">
+              <label><span>Siyonist / İsrail Kontrol ve İşgal Alanı</span><span id="stat-isr-txt">%6</span></label>
+              <div class="bar-bg"><div class="bar-fill" id="bar-isr" style="width:6%;background:linear-gradient(90deg,#C94A38,#E87A5D);"></div></div>
+            </div>
+          </div>
+          <ul class="fact-list" id="pal-facts" style="margin-top:16px;"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== TAB SWITCHING =====
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // =========================================================================
+    // SIMULATION 1: ZAMAN MAKINESI ANIMASYONU
+    // =========================================================================
+    const ERAS = [
+      {
+        year: "M.Ö. 1900'ler", short: "Hz. İbrahim",
+        title: "Hz. İbrahim ve Peygamberler Diyarı",
+        desc: "Hz. İbrahim (a.s.) Kenan diyarına ve Kudüs'ün güneyindeki El-Halil bölgesine gelerek tevhid inancını yerleştirdi. Kudüs, binlerce yıl boyunca peygamberlerin ayak izlerini taşıyan mübarek bir merkez oldu.",
+        facts: ["Hz. İbrahim, Hz. İshak ve Hz. Yakup (a.s.) bu mübarek coğrafyada yaşadı.", "Kudüs adı 'kutsallık' ve 'bereket' anlamını taşır."],
+        sky: ['#2A4A6B', '#D9A76A'], theme: 'ancient', dome: false, walls: 'early', banner: '#C4A02D'
+      },
+      {
+        year: "M.Ö. 1000", short: "Hz. Davud & Süleyman",
+        title: "Hz. Davud ve Hz. Süleyman Dönemi",
+        desc: "Talut'tan sonra başa geçen Hz. Davud (a.s.) Kudüs'ü başkent yaptı ve Mescid-i Aksa'nın temelini attı. Oğlu Hz. Süleyman (a.s.) kutsal mabedin inşasını tamamladı.",
+        facts: ["Mescid-i Aksa, Mescid-i Haram'dan 40 yıl sonra temeli atılan ikinci mukaddes mescittir.", "Sion Tepesi'nde peygamberler mirası şekillendi."],
+        sky: ['#1F4468', '#E2B86B'], theme: 'solomon', dome: false, walls: 'stone', banner: '#D4AF37'
+      },
+      {
+        year: "621 – 624", short: "İsra & Miraç",
+        title: "İsra, Miraç ve İlk Kıblemiz",
+        desc: "Peygamber Efendimiz (s.a.s.) bir gece Mescid-i Haram'dan Mescid-i Aksa'ya yürütüldü, tüm peygamberlere imamlık yaptı ve göklere yükseldi. Müslümanlar hicretten sonra yaklaşık 17 ay Kudüs'e yönelerek namaz kıldı.",
+        facts: ["İsra Suresi 1. ayet Kudüs ve çevresinin mübarek kılındığını bildirir.", "624 yılında Bakara 2/144 ayetiyle kıble Kâbe'ye çevrildi."],
+        sky: ['#071327', '#0F4B4B'], theme: 'night_miraj', dome: false, walls: 'stone', banner: '#19C99B'
+      },
+      {
+        year: "638", short: "Hz. Ömer'in Fethi",
+        title: "Hz. Ömer'in Barışçıl Fethi ve Emanname",
+        desc: "Kudüs, Hz. Ömer (r.a.) döneminde barış yoluyla fethedildi. Hz. Ömer halka can, mal ve ibadet özgürlüğünü güvence altına alan meşhur Emannamesi'ni verdi; Kıyame Kilisesi'nde namaz kılmayarak kilisenin korunmasını sağladı.",
+        facts: ["Hz. Ömer, Kudüs'te adalet ve birlikte yaşama hukukunun temelini attı.", "Namaz kıldığı yere daha sonra Hz. Ömer Camii inşa edildi."],
+        sky: ['#14455E', '#7AC6B4'], theme: 'umar', dome: false, walls: 'stone', banner: '#009B72'
+      },
+      {
+        year: "691", short: "Kubbetü's-Sahra",
+        title: "Emeviler ve Kubbetü's-Sahra'nın İnşası",
+        desc: "Emevi Halifesi Abdülmelik b. Mervan, Peygamberimizin Miraç'a yükseldiği Muallak Kayası üzerine sekizgen planlı ve altın kubbeli Kubbetü's-Sahra'yı yaptırdı.",
+        facts: ["Kubbetü's-Sahra, İslam dünyasının en eski özgün mimari şaheserlerindendir.", "Kıble Mescidi de Emeviler döneminde imar edildi."],
+        sky: ['#163B59', '#E6B85C'], theme: 'umayyad', dome: true, walls: 'stone', banner: '#E8C553'
+      },
+      {
+        year: "1099", short: "Haçlı İşgali",
+        title: "Haçlı Seferi ve Karanlık Yıllar",
+        desc: "1099'da Kudüs'ü işgal eden Haçlılar, Mescid-i Aksa'da 60 bin Müslümanı katletti. Kubbetü's-Sahra kiliseye çevrildi ve Mescid-i Aksa'nın alt bölümleri Tapınak Şövalyelerince ahır olarak kullanıldı.",
+        facts: ["Kudüs 88 yıl boyunca Haçlı Latin Krallığı işgalinde kaldı.", "İslam dünyası Kudüs'ün kurtuluşu için büyük bir diriliş hazırlığına girdi."],
+        sky: ['#2A1B24', '#6E3232'], theme: 'crusade', dome: true, walls: 'dark', banner: '#A93226'
+      },
+      {
+        year: "1187", short: "Selahaddin Eyyubi",
+        title: "Hıttin Zaferi ve Selahaddin'in Vicdanı",
+        desc: "Selahaddin Eyyubi, 1187 Hıttin Savaşı'nın ardından Kudüs'ü yeniden fethetti. Mescid-i Aksa'yı gül sularıyla yıkattı, Haçlı izlerini sildi ve Nureddin Zengi'nin çivisiz kündekâri minberini Mescid-i Aksa'ya yerleştirdi.",
+        facts: ["Haçlıların aksine sivil halka merhametle davrandı ve eman verdi.", "3.000 parçalık kündekâri minber 1969 yangınına kadar ayakta kaldı."],
+        sky: ['#0F3C4C', '#F2C14E'], theme: 'saladin', dome: true, walls: 'stone', banner: '#F0CB5A'
+      },
+      {
+        year: "1516 – 1546", short: "Osmanlı Çağı",
+        title: "Yavuz Sultan Selim ve Kanuni Sultan Süleyman",
+        desc: "1516 Mercidabık Savaşı ile Kudüs Osmanlı himayesine girdi. Yavuz Sultan Selim şehre 'Kudüs-i Şerif' adını verdi. Kanuni Sultan Süleyman 1536–1540'ta bugünkü görkemli surları inşa ettirdi, 1545'te Kubbetü's-Sahra çinilerini yeniletti.",
+        facts: ["Kudüs 400 yıl boyunca (1516–1917) Osmanlı adalet ve huzur ikliminde yaşadı.", "Su yolları, sebiller, hamamlar ve 7 tarihî kapı bu dönemde şekillendi."],
+        sky: ['#0E3A4D', '#D8A24A'], theme: 'ottoman', dome: true, walls: 'kanuni', banner: '#00A87E'
+      },
+      {
+        year: "1897 – 1901", short: "II. Abdülhamid",
+        title: "Sultan II. Abdülhamid'in Tarihi Duruşu",
+        desc: "1897 Basel Kongresi sonrası Theodor Herzl'in borçları ödeme karşılığında Filistin'de toprak talebini Sultan II. Abdülhamid kesin bir dille reddetti: 'Ben vatan toprağını satmam!' Ayrıca 1892'de Yafa-Kudüs demiryolunu yaptırdı.",
+        facts: ["Kubbetü's-Sahra'nın dış çinilerine Hattat Muhammed Şefik'e Yasin Suresi'ni yazdırdı.", "Yafa Saat Kulesi (1901) ve Kudüs imar vakıflarını güçlendirdi."],
+        sky: ['#162C46', '#B8893D'], theme: 'abdulhamid', dome: true, walls: 'kanuni', banner: '#C4A02D'
+      },
+      {
+        year: "1948 – Günümüz", short: "İşgal ve Sorumluluk",
+        title: "Nakba, 1967 İşgali ve Kudüs Ben'im Şuuru",
+        desc: "1917 Balfour Deklarasyonu ve İngiliz mandası ardından 1948'de 700.000+ Filistinli sürgün edildi (Nakba). 1967 Altı Gün Savaşı ile Doğu Kudüs işgal edildi. Bugün Kudüs Ben'im bilinci, bu kutsal mirasa sahip çıkma sorumluluğudur.",
+        facts: ["İsrail'in Kudüs'ü başkent ilanı uluslararası hukukça tanınmamaktadır.", "Kudüs: Bir Şehir, Bir Şuur, Bir Sorumluluk!"],
+        sky: ['#0D2133', '#166052'], theme: 'modern', dome: true, walls: 'kanuni', banner: '#26E0AE'
+      }
+    ];
+
+    let tmIdx = 0, tmPlaying = false, tmTimer = null, animT = 0;
+    const tmCanvas = document.getElementById('canvasTimeline');
+    const tmCtx = tmCanvas.getContext('2d');
+    const tmSlider = document.getElementById('tm-slider');
+    const tmChips = document.getElementById('tm-chips');
+
+    ERAS.forEach((e, i) => {
+      const c = document.createElement('button');
+      c.className = 'chip' + (i === 0 ? ' active' : '');
+      c.textContent = `${e.year} · ${e.short}`;
+      c.onclick = () => { setEra(i); stopTimeline(); };
+      tmChips.appendChild(c);
+    });
+
+    function setEra(i) {
+      tmIdx = Math.max(0, Math.min(ERAS.length - 1, i));
+      tmSlider.value = tmIdx;
+      const e = ERAS[tmIdx];
+      document.getElementById('tm-stage-label').textContent = `${e.year} — ${e.title}`;
+      document.getElementById('tm-progress').textContent = `Dönem ${tmIdx + 1} / ${ERAS.length}`;
+      document.getElementById('tm-year').textContent = e.year;
+      document.getElementById('tm-title').textContent = e.title;
+      document.getElementById('tm-desc').textContent = e.desc;
+      const ul = document.getElementById('tm-facts');
+      ul.innerHTML = e.facts.map(f => `<li>${f}</li>`).join('');
+      Array.from(tmChips.children).forEach((ch, idx) => ch.classList.toggle('active', idx === tmIdx));
+    }
+    function stopTimeline() {
+      tmPlaying = false;
+      clearInterval(tmTimer);
+      document.getElementById('tm-play').innerHTML = '&#9654; Animasyonu Oynat';
+    }
+    document.getElementById('tm-play').onclick = () => {
+      if (tmPlaying) { stopTimeline(); return; }
+      tmPlaying = true;
+      document.getElementById('tm-play').innerHTML = '&#9208; Duraklat';
+      tmTimer = setInterval(() => {
+        setEra((tmIdx + 1) % ERAS.length);
+      }, 4200);
+    };
+    document.getElementById('tm-prev').onclick = () => { stopTimeline(); setEra(tmIdx - 1); };
+    document.getElementById('tm-next').onclick = () => { stopTimeline(); setEra(tmIdx + 1); };
+    tmSlider.oninput = (ev) => { stopTimeline(); setEra(parseInt(ev.target.value, 10)); };
+    setEra(0);
+
+    function drawTimelineScene() {
+      const w = tmCanvas.width, h = tmCanvas.height;
+      const e = ERAS[tmIdx];
+      const grad = tmCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, e.sky[0]);
+      grad.addColorStop(1, e.sky[1]);
+      tmCtx.fillStyle = grad;
+      tmCtx.fillRect(0, 0, w, h);
+
+      // Stars or sun rays
+      if (e.theme === 'night_miraj' || e.theme === 'modern' || e.theme === 'crusade') {
+        for (let i = 0; i < 65; i++) {
+          const sx = (i * 97.3) % w;
+          const sy = (i * 53.1) % (h * 0.55);
+          const alpha = 0.35 + 0.55 * Math.abs(Math.sin(animT * 0.03 + i));
+          tmCtx.fillStyle = `rgba(255, 244, 196, ${alpha})`;
+          tmCtx.beginPath();
+          tmCtx.arc(sx, sy, (i % 3 === 0 ? 2 : 1.2), 0, Math.PI * 2);
+          tmCtx.fill();
+        }
+      }
+      // Celestial Sun / Crescent Moon
+      if (e.theme === 'night_miraj') {
+        // Ascending Miraç light beams
+        const beamGrad = tmCtx.createLinearGradient(w/2, h*0.65, w/2, 0);
+        beamGrad.addColorStop(0, 'rgba(240, 203, 90, 0.35)');
+        beamGrad.addColorStop(0.5, 'rgba(25, 201, 155, 0.16)');
+        beamGrad.addColorStop(1, 'rgba(25, 201, 155, 0)');
+        tmCtx.fillStyle = beamGrad;
+        tmCtx.beginPath();
+        tmCtx.moveTo(w/2 - 55, h*0.7);
+        tmCtx.lineTo(w/2 - 150 - Math.sin(animT*0.03)*14, 0);
+        tmCtx.lineTo(w/2 + 150 + Math.sin(animT*0.03)*14, 0);
+        tmCtx.lineTo(w/2 + 55, h*0.7);
+        tmCtx.fill();
+        // Crescent
+        tmCtx.fillStyle = '#F8DF83';
+        tmCtx.beginPath(); tmCtx.arc(140, 95, 28, 0, Math.PI*2); tmCtx.fill();
+        tmCtx.fillStyle = e.sky[0];
+        tmCtx.beginPath(); tmCtx.arc(152, 88, 25, 0, Math.PI*2); tmCtx.fill();
+      } else {
+        const sunY = 105 + Math.sin(animT * 0.015) * 6;
+        const sg = tmCtx.createRadialGradient(690, sunY, 10, 690, sunY, 85);
+        sg.addColorStop(0, 'rgba(255, 232, 150, 0.92)');
+        sg.addColorStop(0.45, 'rgba(240, 195, 90, 0.32)');
+        sg.addColorStop(1, 'rgba(240, 195, 90, 0)');
+        tmCtx.fillStyle = sg;
+        tmCtx.beginPath(); tmCtx.arc(690, sunY, 85, 0, Math.PI*2); tmCtx.fill();
+      }
+
+      // Rolling Jerusalem Hills (Zeytin Dağı silhouette)
+      tmCtx.fillStyle = 'rgba(13, 30, 42, 0.45)';
+      tmCtx.beginPath();
+      tmCtx.moveTo(0, h*0.72);
+      tmCtx.quadraticCurveTo(w*0.25, h*0.56, w*0.52, h*0.68);
+      tmCtx.quadraticCurveTo(w*0.78, h*0.54, w, h*0.66);
+      tmCtx.lineTo(w, h); tmCtx.lineTo(0, h); tmCtx.fill();
+
+      // Ground limestone plateau
+      tmCtx.fillStyle = e.theme === 'crusade' ? '#36272B' : '#2C3D4A';
+      tmCtx.fillRect(0, h*0.72, w, h*0.28);
+
+      // Olive trees
+      const drawOlive = (ox, oy, s) => {
+        tmCtx.fillStyle = '#4A3828';
+        tmCtx.fillRect(ox - 4*s, oy - 24*s, 8*s, 26*s);
+        const sway = Math.sin(animT * 0.04 + ox) * 2.5;
+        tmCtx.fillStyle = '#2E6B4F';
+        tmCtx.beginPath(); tmCtx.arc(ox + sway, oy - 34*s, 22*s, 0, Math.PI*2); tmCtx.fill();
+        tmCtx.fillStyle = '#3F8A66';
+        tmCtx.beginPath(); tmCtx.arc(ox - 10*s + sway, oy - 28*s, 15*s, 0, Math.PI*2); tmCtx.fill();
+        tmCtx.beginPath(); tmCtx.arc(ox + 12*s + sway, oy - 29*s, 15*s, 0, Math.PI*2); tmCtx.fill();
+      };
+      drawOlive(95, h*0.76, 1.15);
+      drawOlive(745, h*0.76, 1.1);
+      drawOlive(165, h*0.78, 0.8);
+
+      // Main Architecture by Era
+      if (e.dome) {
+        // Kıble Mescidi (left)
+        tmCtx.fillStyle = '#C9B896';
+        tmCtx.fillRect(195, h*0.58, 120, 68);
+        tmCtx.fillStyle = '#5D707D';
+        tmCtx.beginPath(); tmCtx.arc(255, h*0.58, 30, Math.PI, 0); tmCtx.fill();
+        // Arches
+        tmCtx.fillStyle = '#233442';
+        for (let a = 0; a < 5; a++) {
+          tmCtx.beginPath(); tmCtx.arc(212 + a*21, h*0.66, 7, Math.PI, 0); tmCtx.fill();
+          tmCtx.fillRect(205 + a*21, h*0.66, 14, 18);
+        }
+
+        // Kubbetü's-Sahra (centerpiece)
+        const cx = w * 0.53, cy = h * 0.72;
+        // Octagonal base
+        tmCtx.fillStyle = '#DFD1B2';
+        tmCtx.fillRect(cx - 105, cy - 75, 210, 75);
+        // Turquoise tile band (Kanuni / Ottoman / Modern)
+        tmCtx.fillStyle = (e.theme === 'ottoman' || e.theme === 'abdulhamid' || e.theme === 'modern') ? '#0E8F7B' : '#256B7A';
+        tmCtx.fillRect(cx - 105, cy - 75, 210, 34);
+        // Decorative arches on octagon
+        for (let a = 0; a < 7; a++) {
+          tmCtx.fillStyle = '#18364A';
+          tmCtx.beginPath();
+          tmCtx.arc(cx - 84 + a*28, cy - 26, 9, Math.PI, 0);
+          tmCtx.fill();
+          tmCtx.fillRect(cx - 93 + a*28, cy - 26, 18, 26);
+        }
+        // Drum
+        tmCtx.fillStyle = '#1B7B75';
+        tmCtx.fillRect(cx - 56, cy - 106, 112, 32);
+        // Golden Dome
+        const domeGrad = tmCtx.createLinearGradient(cx - 58, cy - 175, cx + 58, cy - 105);
+        domeGrad.addColorStop(0, e.theme === 'crusade' ? '#7A6C58' : '#FFE484');
+        domeGrad.addColorStop(0.5, e.theme === 'crusade' ? '#5C4D42' : '#D9A72A');
+        domeGrad.addColorStop(1, e.theme === 'crusade' ? '#3E322C' : '#9B7012');
+        tmCtx.fillStyle = domeGrad;
+        tmCtx.beginPath();
+        tmCtx.arc(cx, cy - 104, 58, Math.PI, 0);
+        tmCtx.fill();
+        // Finial crescent
+        tmCtx.strokeStyle = '#FFE484';
+        tmCtx.lineWidth = 3;
+        tmCtx.beginPath(); tmCtx.moveTo(cx, cy - 162); tmCtx.lineTo(cx, cy - 186); tmCtx.stroke();
+        if (e.theme !== 'crusade') {
+          tmCtx.beginPath(); tmCtx.arc(cx, cy - 192, 7, 0.4, Math.PI * 1.7); tmCtx.stroke();
+        }
+      } else {
+        // Early Jerusalem Sacred Platform / Solomon's Temple / Rock of Miraj
+        const cx = w * 0.5, cy = h * 0.72;
+        tmCtx.fillStyle = '#D5C4A1';
+        tmCtx.fillRect(cx - 135, cy - 64, 270, 64);
+        tmCtx.fillStyle = '#B8A27A';
+        for (let c = 0; c < 8; c++) {
+          tmCtx.fillRect(cx - 122 + c*34, cy - 88, 12, 88);
+        }
+        tmCtx.fillStyle = '#E6D6B5';
+        tmCtx.fillRect(cx - 142, cy - 96, 284, 14);
+        if (e.theme === 'night_miraj') {
+          // Glowing Sacred Rock halo
+          const rg = tmCtx.createRadialGradient(cx, cy - 50, 5, cx, cy - 50, 65);
+          rg.addColorStop(0, 'rgba(255, 232, 130, 0.9)');
+          rg.addColorStop(1, 'rgba(255, 232, 130, 0)');
+          tmCtx.fillStyle = rg;
+          tmCtx.beginPath(); tmCtx.arc(cx, cy - 50, 65, 0, Math.PI*2); tmCtx.fill();
+        }
+      }
+
+      // Kanuni / City Walls in foreground
+      const wallY = h * 0.75;
+      tmCtx.fillStyle = e.walls === 'kanuni' ? '#D6C39A' : (e.walls === 'dark' ? '#4C3D3D' : '#AE9A77');
+      tmCtx.fillRect(0, wallY, w, 65);
+      // Battlements (crenellations)
+      for (let x = 0; x < w; x += 34) {
+        tmCtx.fillRect(x, wallY - 12, 20, 14);
+      }
+      // Damascus Gate center arch in wall
+      tmCtx.fillStyle = '#182430';
+      tmCtx.beginPath(); tmCtx.arc(w*0.5, wallY + 42, 26, Math.PI, 0); tmCtx.fill();
+      tmCtx.fillRect(w*0.5 - 26, wallY + 42, 52, 30);
+
+      // Floating light motes
+      for (let p = 0; p < 16; p++) {
+        const px = ((p * 67 + animT * 0.6) % w);
+        const py = h * 0.68 - ((p * 29 + animT * 0.35) % 180);
+        tmCtx.fillStyle = 'rgba(246, 216, 115, 0.38)';
+        tmCtx.beginPath(); tmCtx.arc(px, py, 2.2, 0, Math.PI * 2); tmCtx.fill();
+      }
+
+      // Era Ribbon overlay
+      tmCtx.fillStyle = 'rgba(9, 21, 32, 0.78)';
+      tmCtx.fillRect(18, 18, 250, 48);
+      tmCtx.fillStyle = e.banner;
+      tmCtx.fillRect(18, 18, 6, 48);
+      tmCtx.fillStyle = '#F0CB5A';
+      tmCtx.font = 'bold 15px Segoe UI';
+      tmCtx.fillText(e.year, 34, 38);
+      tmCtx.fillStyle = '#FFFFFF';
+      tmCtx.font = '600 13px Segoe UI';
+      tmCtx.fillText(e.short, 34, 57);
+    }
+
+    // =========================================================================
+    // SIMULATION 2: 144 DONUM HAREM-I SERIF & 7 KAPI HARITASI
+    // =========================================================================
+    const LANDMARKS = [
+      { id:'sahra', name:"Kubbetü's-Sahra", cat:"HAREM-İ ŞERİF", x:520, y:235, r:36, color:'#E8C553',
+        desc:"Emevi Halifesi Abdülmelik b. Mervan tarafından 691'de Muallak Kayası üzerine inşa edilen altın kubbeli sekizgen mescittir.",
+        facts:["144 dönümlük Harem-i Şerif'in tam kalbinde yer alır.", "Kanuni Sultan Süleyman 1545'te dış çinilerini yeniletmiştir.", "II. Abdülhamid dış cepheye Yasin Suresi'ni yazdırmıştır."] },
+      { id:'kible', name:"Kıble Mescidi (Mescid-i Aksa)", cat:"HAREM-İ ŞERİF", x:525, y:365, r:32, color:'#6D8B99',
+        desc:"Mescid-i Aksa alanının güneyindeki kurşun kubbeli ana camidir. Esasında Mescid-i Aksa 144 dönümlük tüm avlunun adıdır.",
+        facts:["Selahaddin Eyyubi 1187'de Nureddin Zengi'nin çivisiz minberini buraya koymuştur.", "1969 yangınında yanan minber, Türk-Ürdün-Endonezyalı ustalarca 2007'de yenilenmiştir.", "İlk kıblemiz, ikinci mescidimiz ve üçüncü haremimizdir."] },
+      { id:'mervan', name:"Mervan Mescidi", cat:"HAREM-İ ŞERİF", x:615, y:372, r:20, color:'#36A888',
+        desc:"Harem-i Şerif'in güneydoğu köşesinde yer altında bulunan, binlerce kişinin aynı anda ibadet edebildiği geniş tarihî mescittir.",
+        facts:["Emeviler döneminden itibaren kullanılan tonozlu devasa bir salondur.", "Haçlı işgali sırasında Tapınak Şövalyeleri burayı ahır olarak kullanmıştır."] },
+      { id:'burak', name:"Burak Mescidi & Duvarı", cat:"HAREM-İ ŞERİF", x:432, y:328, r:20, color:'#C4A02D',
+        desc:"Peygamber Efendimizin (s.a.s.) Miraç gecesi Burak bineğini bağladığı batı duvarı ve mescittir. Yahudiler dış yüzünü Ağlama Duvarı olarak anar.",
+        facts:["Duvar yaklaşık 485 metre uzunluğunda ve 18 metre yüksekliğindedir.", "İslam tarihinde Burak Duvarı adıyla bilinir."] },
+      { id:'mirac', name:"Miraç Kubbesi", cat:"HAREM-İ ŞERİF", x:468, y:190, r:16, color:'#47C6A5',
+        desc:"Kubbetü's-Sahra'nın kuzeybatısında yer alan ve Miraç hadisesinin hatırasını yaşatan zarif sekizgen kubbedir.",
+        facts:["Eyyubiler döneminde bugünkü zarif formuna kavuşturulmuştur."] },
+      { id:'omer', name:"Hz. Ömer Camii & Kıyame Kilisesi", cat:"ESKİ KUDÜS", x:255, y:245, r:24, color:'#26E0AE',
+        desc:"Hz. Ömer (r.a.), 638'de Kıyame Kilisesi'ni gezerken namaz vakti girince kiliseye dokunulmasın diye dışarıda namaz kılmıştır. O noktaya Hz. Ömer Camii yapılmıştır.",
+        facts:["Kıyame Kilisesi'nin anahtarı Hz. Ömer'den beri Müslüman bir ailenin emanetindedir.", "Kudüs'teki İslam hoşgörüsünün en güçlü tarihî belgesidir."] },
+      { id:'sam', name:"Şam Kapısı (Babü'l-Amud)", cat:"7 TARİHİ KAPI", x:365, y:75, r:17, color:'#F0CB5A',
+        desc:"Kanuni Sultan Süleyman'ın 1536–1540'ta yaptırdığı surların kuzeydeki en görkemli kapısıdır.",
+        facts:["Eski Kudüs'ün 7 açık tarihî kapısından en ihtişamlısıdır.", "Müslüman Mahallesi'nin ana girişlerinden biridir."] },
+      { id:'halil', name:"El-Halil Kapısı (Yafa Kapısı)", cat:"7 TARİHİ KAPI", x:145, y:280, r:17, color:'#F0CB5A',
+        desc:"Osmanlı döneminde gümrük kontrol, vergi ve pazar giriş kapısı olarak kullanılmıştır. İçeride Hz. Ömer Meydanı bulunur.",
+        facts:["Osmanlı mimarlarından Mühendis Muhammed Çelebi'nin kabri buradaki meydandadır."] },
+      { id:'aslanli', name:"Aslanlı Kapı", cat:"7 TARİHİ KAPI", x:672, y:168, r:17, color:'#F0CB5A',
+        desc:"Eski Kudüs'ün doğu surlarında yer alan, Zeytin Dağı'na ve Mescid-i Aksa'ya açılan tarihî kapıdır.",
+        facts:["Kanuni Sultan Süleyman tarafından yaptırılan kapıdaki kabartmalardan adını alır."] },
+      { id:'zeytin', name:"Zeytin Dağı", cat:"ÇEVRE MEKÂNLAR", x:775, y:230, r:24, color:'#55B87A',
+        desc:"Eski Kudüs'ün ve Mescid-i Aksa'nın panoramik olarak izlendiği en güzel tepedir. Hz. Selman-ı Farisi makamı ve Hz. Rabiatü'l-Adeviyye kabri buradadır.",
+        facts:["DİB Kudüs Rehberi'ne göre Kudüs gezilerinin en önemli seyir noktasıdır."] }
+    ];
+
+    let mapTime = 'day', mapFlow = true, selectedLm = LANDMARKS[0];
+    const mapCanvas = document.getElementById('canvasMap');
+    const mapCtx = mapCanvas.getContext('2d');
+    const mapChips = document.getElementById('map-chips');
+    const walkers = Array.from({length: 26}, (_, i) => ({
+      x: 455 + (i * 23) % 160, y: 165 + (i * 37) % 210,
+      vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7
+    }));
+
+    function selectLandmark(lm) {
+      selectedLm = lm;
+      document.getElementById('map-cat').textContent = lm.cat;
+      document.getElementById('map-title').textContent = lm.name;
+      document.getElementById('map-desc').textContent = lm.desc;
+      document.getElementById('map-facts').innerHTML = lm.facts.map(f => `<li>${f}</li>`).join('');
+      Array.from(mapChips.children).forEach(ch => ch.classList.toggle('active', ch.dataset.id === lm.id));
+    }
+
+    LANDMARKS.forEach((lm, idx) => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (idx === 0 ? ' active' : '');
+      b.dataset.id = lm.id;
+      b.textContent = lm.name;
+      b.onclick = () => selectLandmark(lm);
+      mapChips.appendChild(b);
+    });
+
+    document.querySelectorAll('[data-time]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-time]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mapTime = btn.dataset.time;
+      };
+    });
+    document.getElementById('map-toggle-flow').onclick = (e) => {
+      mapFlow = !mapFlow;
+      e.target.innerHTML = mapFlow ? '&#128694; Ziyaretçi Akışı: Açık' : '&#128694; Ziyaretçi Akışı: Kapalı';
+    };
+
+    mapCanvas.addEventListener('click', (ev) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = (ev.clientX - rect.left) * (mapCanvas.width / rect.width);
+      const my = (ev.clientY - rect.top) * (mapCanvas.height / rect.height);
+      for (const lm of LANDMARKS) {
+        if (Math.hypot(mx - lm.x, my - lm.y) <= lm.r + 14) {
+          selectLandmark(lm);
+          break;
+        }
+      }
+    });
+
+    function drawMapScene() {
+      const w = mapCanvas.width, h = mapCanvas.height;
+      const bg = mapTime === 'day' ? '#E8DEC7' : (mapTime === 'sunset' ? '#3E2A35' : '#0E1C29');
+      mapCtx.fillStyle = bg;
+      mapCtx.fillRect(0, 0, w, h);
+
+      // Old City Walls Polygon (Kanuni Surları)
+      mapCtx.fillStyle = mapTime === 'day' ? '#D9CCA9' : (mapTime === 'sunset' ? '#563D42' : '#182A3B');
+      mapCtx.strokeStyle = mapTime === 'day' ? '#8B7448' : '#C4A02D';
+      mapCtx.lineWidth = 6;
+      mapCtx.beginPath();
+      mapCtx.roundRect(145, 75, 525, 340, 14);
+      mapCtx.fill();
+      mapCtx.stroke();
+
+      // 4 Quarters subtle labels
+      mapCtx.fillStyle = mapTime === 'day' ? 'rgba(40,55,70,0.45)' : 'rgba(235,245,255,0.38)';
+      mapCtx.font = 'bold 12px Segoe UI';
+      mapCtx.fillText('MÜSLÜMAN MAHALLESİ', 300, 140);
+      mapCtx.fillText('HRİSTİYAN MAHALLESİ', 180, 195);
+      mapCtx.fillText('ERMENİ MAHALLESİ', 180, 355);
+      mapCtx.fillText('YAHUDİ MAHALLESİ', 295, 365);
+
+      // 144 Donum Harem-i Şerif Compound
+      mapCtx.fillStyle = mapTime === 'day' ? '#EFE8D5' : (mapTime === 'sunset' ? '#6D544F' : '#1E3A47');
+      mapCtx.strokeStyle = '#00A87E';
+      mapCtx.lineWidth = 3;
+      mapCtx.fillRect(435, 130, 225, 275);
+      mapCtx.strokeRect(435, 130, 225, 275);
+
+      // Label 144 dönüm
+      mapCtx.fillStyle = '#00A87E';
+      mapCtx.font = 'bold 11px Segoe UI';
+      mapCtx.fillText("144 DÖNÜM MESCİD-İ AKSA ALANI", 448, 148);
+
+      // Olive Trees on Zeytin Dağı
+      for (let i = 0; i < 9; i++) {
+        const tx = 720 + (i % 3) * 35;
+        const ty = 120 + Math.floor(i / 3) * 85 + (i % 2) * 18;
+        mapCtx.fillStyle = mapTime === 'night' ? '#1E5242' : '#3E825B';
+        mapCtx.beginPath(); mapCtx.arc(tx, ty, 13, 0, Math.PI * 2); mapCtx.fill();
+      }
+
+      // Animated Pilgrims / Visitors
+      if (mapFlow) {
+        walkers.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 450 || p.x > 645) p.vx *= -1;
+          if (p.y < 155 || p.y > 390) p.vy *= -1;
+          mapCtx.fillStyle = mapTime === 'night' ? '#FFE484' : '#007A5A';
+          mapCtx.beginPath(); mapCtx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); mapCtx.fill();
+        });
+      }
+
+      // Night lanterns glow
+      if (mapTime === 'night') {
+        const g = mapCtx.createRadialGradient(520, 235, 10, 520, 235, 110);
+        g.addColorStop(0, 'rgba(255, 220, 100, 0.35)');
+        g.addColorStop(1, 'rgba(255, 220, 100, 0)');
+        mapCtx.fillStyle = g;
+        mapCtx.beginPath(); mapCtx.arc(520, 235, 110, 0, Math.PI * 2); mapCtx.fill();
+      }
+
+      // Draw Landmarks
+      LANDMARKS.forEach(lm => {
+        const isSel = selectedLm.id === lm.id;
+        if (isSel) {
+          const pulse = lm.r + 8 + Math.sin(animT * 0.09) * 5;
+          mapCtx.strokeStyle = '#F0CB5A';
+          mapCtx.lineWidth = 3;
+          mapCtx.beginPath(); mapCtx.arc(lm.x, lm.y, pulse, 0, Math.PI * 2); mapCtx.stroke();
+        }
+        mapCtx.fillStyle = lm.color;
+        mapCtx.beginPath(); mapCtx.arc(lm.x, lm.y, lm.r * 0.55, 0, Math.PI * 2); mapCtx.fill();
+        mapCtx.strokeStyle = '#fff';
+        mapCtx.lineWidth = 2;
+        mapCtx.stroke();
+
+        // Text label pill
+        mapCtx.font = isSel ? 'bold 12px Segoe UI' : '600 11px Segoe UI';
+        const tw = mapCtx.measureText(lm.name).width;
+        const lx = Math.max(10, Math.min(w - tw - 18, lm.x - tw/2));
+        const ly = lm.y - lm.r * 0.65 - 10;
+        mapCtx.fillStyle = isSel ? '#009B72' : 'rgba(13, 31, 45, 0.85)';
+        mapCtx.beginPath(); mapCtx.roundRect(lx - 6, ly - 13, tw + 12, 18, 6); mapCtx.fill();
+        mapCtx.fillStyle = '#fff';
+        mapCtx.fillText(lm.name, lx, ly);
+      });
+    }
+
+    // =========================================================================
+    // SIMULATION 3: ISRA-MIRAC & 624 KIBLE DEGISIMI
+    // =========================================================================
+    let israMode = 'isra';
+    let qiblaAngle = -Math.PI / 2; // pointing North toward Kudüs initially
+    let qiblaTarget = -Math.PI / 2;
+    const israCanvas = document.getElementById('canvasIsra');
+    const israCtx = israCanvas.getContext('2d');
+
+    document.getElementById('mode-isra').onclick = () => {
+      israMode = 'isra';
+      document.getElementById('mode-isra').className = 'btn';
+      document.getElementById('mode-qibla').className = 'btn secondary';
+      document.getElementById('qibla-trigger').style.display = 'none';
+      document.getElementById('qibla-stage-title').textContent = 'İsra ve Miraç Gece Yolculuğu (621)';
+      document.getElementById('qibla-sub').textContent = 'Mekke → Kudüs → Miraç';
+      document.getElementById('isra-badge').textContent = 'HİCRETTEN 1.5 YIL ÖNCE';
+      document.getElementById('isra-title').textContent = "Mescid-i Haram'dan Mescid-i Aksa'ya";
+      document.getElementById('isra-desc').textContent = "Peygamber Efendimiz (s.a.s.), Cebrail (a.s.) rehberliğinde bir gece Mekke'deki Mescid-i Haram'dan Kudüs'teki Mescid-i Aksa'ya yürütüldü (İsra). Burada tüm peygamberlere imamlık yaptıktan sonra Allah'ın huzuruna yükseltildi (Miraç).";
+    };
+
+    document.getElementById('mode-qibla').onclick = () => {
+      israMode = 'qibla';
+      qiblaAngle = -Math.PI / 2;
+      qiblaTarget = -Math.PI / 2;
+      document.getElementById('mode-qibla').className = 'btn';
+      document.getElementById('mode-isra').className = 'btn secondary';
+      document.getElementById('qibla-trigger').style.display = 'inline-block';
+      document.getElementById('qibla-trigger').innerHTML = "&#128260; Kıbleyi Kâbe'ye Çevir (Bakara 2/144)";
+      document.getElementById('qibla-stage-title').textContent = 'Medine: İlk Kıble (Kudüs) → Kâbe-i Muazzama (624)';
+      document.getElementById('qibla-sub').textContent = 'Kıbleteyn Hadisesi Simülasyonu';
+      document.getElementById('isra-badge').textContent = 'HİCRETİN 2. YILI (624)';
+      document.getElementById('isra-title').textContent = "İlk Kıblemiz Mescid-i Aksa'dan Kâbe'ye";
+      document.getElementById('isra-desc').textContent = "Müslümanlar hicretten sonra yaklaşık 17 ay boyunca kuzeye, Kudüs'teki Mescid-i Aksa'ya yönelerek namaz kıldılar. Bakara Suresi 144. ayet nazil olunca namaz içinde 180° dönerek Kâbe'ye yöneldiler.";
+    };
+
+    document.getElementById('qibla-trigger').onclick = (e) => {
+      if (qiblaTarget < 0) {
+        qiblaTarget = Math.PI / 2; // South to Makkah
+        e.target.innerHTML = "&#128260; İlk Kıbleye (Kudüs'e) Sıfırla";
+      } else {
+        qiblaTarget = -Math.PI / 2;
+        e.target.innerHTML = "&#128260; Kıbleyi Kâbe'ye Çevir (Bakara 2/144)";
+      }
+    };
+
+    function drawIsraScene() {
+      const w = israCanvas.width, h = israCanvas.height;
+      const g = israCtx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#071426'); g.addColorStop(1, '#0F333B');
+      israCtx.fillStyle = g; israCtx.fillRect(0, 0, w, h);
+
+      // Stars
+      for (let i = 0; i < 60; i++) {
+        israCtx.fillStyle = `rgba(255,240,190,${0.3 + 0.5*Math.abs(Math.sin(animT*0.03 + i))})`;
+        israCtx.beginPath(); israCtx.arc((i*83)%w, (i*47)%h, 1.4, 0, Math.PI*2); israCtx.fill();
+      }
+
+      if (israMode === 'isra') {
+        const mx = 180, my = 355; // Mekke
+        const kx = 640, ky = 225; // Kudüs
+
+        // Map curve arc Mekke -> Kudüs
+        israCtx.strokeStyle = 'rgba(240, 203, 90, 0.35)';
+        israCtx.lineWidth = 3;
+        israCtx.setLineDash([8, 8]);
+        israCtx.beginPath();
+        israCtx.moveTo(mx, my);
+        israCtx.quadraticCurveTo(400, 120, kx, ky);
+        israCtx.stroke();
+        israCtx.setLineDash([]);
+
+        // Animated light orb travelling Mekke -> Kudüs -> Sky
+        const cycle = (animT % 260) / 260;
+        let ox, oy;
+        if (cycle < 0.65) {
+          const t = cycle / 0.65;
+          ox = (1-t)*(1-t)*mx + 2*(1-t)*t*400 + t*t*kx;
+          oy = (1-t)*(1-t)*my + 2*(1-t)*t*120 + t*t*ky;
+        } else {
+          const t = (cycle - 0.65) / 0.35;
+          ox = kx;
+          oy = ky - t * 210;
+        }
+        const og = israCtx.createRadialGradient(ox, oy, 2, ox, oy, 36);
+        og.addColorStop(0, 'rgba(255, 248, 200, 1)');
+        og.addColorStop(0.4, 'rgba(25, 201, 155, 0.65)');
+        og.addColorStop(1, 'rgba(25, 201, 155, 0)');
+        israCtx.fillStyle = og;
+        israCtx.beginPath(); israCtx.arc(ox, oy, 36, 0, Math.PI*2); israCtx.fill();
+
+        // Miraj vertical beam at Kudüs
+        const bg = israCtx.createLinearGradient(kx, ky, kx, 10);
+        bg.addColorStop(0, 'rgba(240, 203, 90, 0.45)');
+        bg.addColorStop(1, 'rgba(240, 203, 90, 0)');
+        israCtx.fillStyle = bg;
+        israCtx.fillRect(kx - 22, 10, 44, ky - 10);
+
+        // Kaaba node
+        israCtx.fillStyle = '#181818';
+        israCtx.strokeStyle = '#F0CB5A';
+        israCtx.lineWidth = 3;
+        israCtx.fillRect(mx - 22, my - 22, 44, 44);
+        israCtx.strokeRect(mx - 22, my - 22, 44, 44);
+        israCtx.fillStyle = '#F0CB5A';
+        israCtx.fillRect(mx - 22, my - 10, 44, 5);
+        israCtx.fillStyle = '#fff';
+        israCtx.font = 'bold 14px Segoe UI';
+        israCtx.fillText('Mescid-i Haram (Mekke)', mx - 70, my + 44);
+
+        // Aksa node
+        israCtx.fillStyle = '#E8C553';
+        israCtx.beginPath(); israCtx.arc(kx, ky, 26, Math.PI, 0); israCtx.fill();
+        israCtx.fillStyle = '#009B72';
+        israCtx.fillRect(kx - 32, ky, 64, 24);
+        israCtx.fillStyle = '#fff';
+        israCtx.fillText('Mescid-i Aksa (Kudüs)', kx - 68, ky + 46);
+
+        // Labels
+        israCtx.fillStyle = '#6AF0CA';
+        israCtx.font = 'bold 15px Segoe UI';
+        israCtx.fillText('1. İSRA (Gece Yolculuğu)', 315, 175);
+        israCtx.fillStyle = '#F0CB5A';
+        israCtx.fillText('2. MİRAÇ (Yükseliş)', kx - 65, 58);
+      } else {
+        // Qibla Shift Compass Simulation in Medine
+        qiblaAngle += (qiblaTarget - qiblaAngle) * 0.06;
+        const cx = w/2, cy = h/2;
+
+        // North: Kudüs
+        israCtx.fillStyle = qiblaTarget < 0 ? '#26E0AE' : 'rgba(255,255,255,0.45)';
+        israCtx.font = 'bold 16px Segoe UI';
+        israCtx.textAlign = 'center';
+        israCtx.fillText('KUZEY — KUDÜS (MESCİD-İ AKSA) · İLK KIBLE (17 AY)', cx, 44);
+
+        // South: Mekke
+        israCtx.fillStyle = qiblaTarget > 0 ? '#F0CB5A' : 'rgba(255,255,255,0.45)';
+        israCtx.fillText('GÜNEY — MEKKE (KÂBE-İ MUAZZAMA) · 624 BAKARA 2/144', cx, h - 28);
+        israCtx.textAlign = 'left';
+
+        // Compass ring
+        israCtx.strokeStyle = 'rgba(240, 203, 90, 0.45)';
+        israCtx.lineWidth = 3;
+        israCtx.beginPath(); israCtx.arc(cx, cy, 130, 0, Math.PI*2); israCtx.stroke();
+
+        // Rotating Prayer Direction Arrow
+        israCtx.save();
+        israCtx.translate(cx, cy);
+        israCtx.rotate(qiblaAngle + Math.PI/2);
+        israCtx.fillStyle = qiblaTarget > 0 ? '#F0CB5A' : '#26E0AE';
+        israCtx.beginPath();
+        israCtx.moveTo(0, -110);
+        israCtx.lineTo(24, -40);
+        israCtx.lineTo(9, -40);
+        israCtx.lineTo(9, 85);
+        israCtx.lineTo(-9, 85);
+        israCtx.lineTo(-9, -40);
+        israCtx.lineTo(-24, -40);
+        israCtx.closePath();
+        israCtx.fill();
+        israCtx.restore();
+
+        // Center Medine Mosque badge
+        israCtx.fillStyle = '#0D1F2D';
+        israCtx.strokeStyle = '#fff';
+        israCtx.lineWidth = 2;
+        israCtx.beginPath(); israCtx.arc(cx, cy, 32, 0, Math.PI*2); israCtx.fill(); israCtx.stroke();
+        israCtx.fillStyle = '#fff';
+        israCtx.font = 'bold 12px Segoe UI';
+        israCtx.textAlign = 'center';
+        israCtx.fillText('MEDİNE', cx, cy + 4);
+        israCtx.textAlign = 'left';
+      }
+    }
+
+    // =========================================================================
+    // SIMULATION 4: FILISTIN DONUSUM SIMULASYONU (100 SORUDA SIYONIZM)
+    // =========================================================================
+    const PAL_STAGES = [
+      {
+        year: "1880 – 1917", title: "Osmanlı Dönemi ve İlk Siyonist Girişimler",
+        desc: "Filistin 400 yıldır Osmanlı barış iklimindeydi. 1880'lerde 1. Aliyah göçleri başladı; 1897 Basel Kongresi'nde Theodor Herzl Siyonist Dünya Örgütü'nü kurdu. Sultan II. Abdülhamid 1901'de toprak satış teklifini kesin olarak reddetti.",
+        palPct: 94, isrPct: 6,
+        facts: ["1897 Birinci Basel Kongresi modern Siyasal Siyonizmi kurumsallaştırdı.", "Sultan II. Abdülhamid: 'Ben vatan toprağını satmam!'"]
+      },
+      {
+        year: "1917 – 1946", title: "Balfour Deklarasyonu ve İngiliz Mandası",
+        desc: "1917'de İngiliz Dışişleri Bakanı Balfour, Filistin'de Yahudi ulusal yurdu kurulmasına destek ilan etti. İngiliz mandası altında göçler, toprak alımları ve Haganah/Irgun gibi silahlı Siyonist gruplar hız kazandı.",
+        palPct: 86, isrPct: 14,
+        facts: ["1936–1939 yıllarında kitlesel Filistin direnişi patlak verdi.", "İngiliz mandası Siyonist göç ve örgütlenmeyi kolaylaştırdı."]
+      },
+      {
+        year: "1947", title: "BM Taksim (Bölünme) Planı",
+        desc: "BM Genel Kurulu, nüfusun azınlığını oluşturmasına rağmen Filistin topraklarının %55'inden fazlasını Yahudi devletine ayıran bölünme planını önerdi. Filistin halkı bu adaletsiz planı reddetti.",
+        palPct: 45, isrPct: 55,
+        facts: ["Yerli Filistin halkının rızası alınmadan toprakların bölünmesi öngörüldü."]
+      },
+      {
+        year: "14 Mayıs 1948", title: "İsrail'in İlanı ve Nakba (Büyük Felaket)",
+        desc: "David Ben-Gurion Tel Aviv'de İsrail devletini ilan etti. 700.000'den fazla Filistinli evlerinden zorla sürüldü, 400'e yakın köy yıkıldı ve milyonlarca Filistinli mülteci konumuna düştü.",
+        palPct: 22, isrPct: 78,
+        facts: ["Nakba Arapçada 'Büyük Felaket' anlamına gelir.", "Batı Şeria Ürdün, Gazze ise Mısır idaresinde kaldı; Doğu Kudüs henüz işgal edilmemişti."]
+      },
+      {
+        year: "1967", title: "Altı Gün Savaşı ve Doğu Kudüs'ün İşgali",
+        desc: "1967 Altı Gün Savaşı'nda İsrail; Doğu Kudüs, Batı Şeria, Gazze, Sina ve Golan Tepeleri'ni işgal etti. Uluslararası hukuka aykırı şekilde Kudüs'ü 'başkent' ilan etti.",
+        palPct: 15, isrPct: 85,
+        facts: ["4. Cenevre Sözleşmesi işgal altındaki topraklara yerleşim kurmayı suç sayar.", "1975'te BM Genel Kurulu Siyonizmi ırkçılığın bir türü olarak tanımladı."]
+      },
+      {
+        year: "2000 – Günümüz", title: "Yerleşimler, Gazze Ablukası ve Küresel Uyanış",
+        desc: "Batı Şeria'da yasa dışı yerleşimler ve ayrım duvarı ile Filistin toprakları parçalanırken Gazze 2007'den beri ağır abluka altındadır. Buna karşılık dünya genelinde BDS boykot hareketi ve insanlık vicdanı yükselmektedir.",
+        palPct: 12, isrPct: 88,
+        facts: ["Uluslararası Adalet Divanı ayrım duvarını ve yerleşimleri yasa dışı ilan etmiştir.", "Kudüs Ben'im projesi genç nesillerde tarih, hukuk ve vicdan şuuru inşa eder."]
+      }
+    ];
+
+    let palIdx = 0, palPlaying = false, palTimer = null;
+    const palCanvas = document.getElementById('canvasPal');
+    const palCtx = palCanvas.getContext('2d');
+    const palSlider = document.getElementById('pal-slider');
+
+    function setPalStage(i) {
+      palIdx = Math.max(0, Math.min(PAL_STAGES.length - 1, i));
+      palSlider.value = palIdx;
+      const s = PAL_STAGES[palIdx];
+      document.getElementById('pal-stage-title').textContent = `${s.year}: ${s.title}`;
+      document.getElementById('pal-year-badge').textContent = s.year;
+      document.getElementById('pal-title').textContent = s.title;
+      document.getElementById('pal-desc').textContent = s.desc;
+      document.getElementById('stat-pal-txt').textContent = `%${s.palPct}`;
+      document.getElementById('stat-isr-txt').textContent = `%${s.isrPct}`;
+      document.getElementById('bar-pal').style.width = `${s.palPct}%`;
+      document.getElementById('bar-isr').style.width = `${s.isrPct}%`;
+      document.getElementById('pal-facts').innerHTML = s.facts.map(f => `<li>${f}</li>`).join('');
+    }
+    function stopPal() {
+      palPlaying = false; clearInterval(palTimer);
+      document.getElementById('pal-play').innerHTML = '&#9654; Süreci Oynat';
+    }
+    document.getElementById('pal-play').onclick = () => {
+      if (palPlaying) { stopPal(); return; }
+      palPlaying = true;
+      document.getElementById('pal-play').innerHTML = '&#9208; Duraklat';
+      palTimer = setInterval(() => setPalStage((palIdx + 1) % PAL_STAGES.length), 3800);
+    };
+    document.getElementById('pal-prev').onclick = () => { stopPal(); setPalStage(palIdx - 1); };
+    document.getElementById('pal-next').onclick = () => { stopPal(); setPalStage(palIdx + 1); };
+    palSlider.oninput = (ev) => { stopPal(); setPalStage(parseInt(ev.target.value, 10)); };
+    setPalStage(0);
+
+    function drawPalScene() {
+      const w = palCanvas.width, h = palCanvas.height;
+      const s = PAL_STAGES[palIdx];
+      palCtx.fillStyle = '#0A1926';
+      palCtx.fillRect(0, 0, w, h);
+
+      // Sea (Akdeniz) left side
+      palCtx.fillStyle = '#12314A';
+      palCtx.fillRect(0, 0, 295, h);
+      palCtx.fillStyle = 'rgba(255,255,255,0.22)';
+      palCtx.font = 'bold 14px Segoe UI';
+      palCtx.fillText('DOĞU AKDENİZ', 75, 220);
+
+      // Stylized historical Palestine silhouette
+      palCtx.save();
+      palCtx.beginPath();
+      palCtx.moveTo(355, 35);
+      palCtx.lineTo(435, 35);
+      palCtx.lineTo(445, 145);
+      palCtx.lineTo(430, 270);
+      palCtx.lineTo(415, 345);
+      palCtx.lineTo(372, 430);
+      palCtx.lineTo(335, 355);
+      palCtx.lineTo(295, 295);
+      palCtx.lineTo(320, 200);
+      palCtx.lineTo(340, 110);
+      palCtx.closePath();
+      palCtx.fillStyle = '#009B72';
+      palCtx.fill();
+      palCtx.clip();
+
+      // Overlay Israel/occupation expansion by stage
+      if (palIdx === 0) {
+        // Few scattered colonies
+        palCtx.fillStyle = '#D95D48';
+        [[345,140,10],[330,190,9],[365,100,8]].forEach(([x,y,r]) => {
+          palCtx.beginPath(); palCtx.arc(x,y,r,0,Math.PI*2); palCtx.fill();
+        });
+      } else if (palIdx === 1) {
+        palCtx.fillStyle = '#D95D48';
+        [[342,135,20],[325,195,22],[365,98,18],[325,245,14]].forEach(([x,y,r]) => {
+          palCtx.beginPath(); palCtx.arc(x,y,r,0,Math.PI*2); palCtx.fill();
+        });
+      } else if (palIdx === 2) {
+        palCtx.fillStyle = '#D95D48';
+        palCtx.fillRect(290, 120, 75, 130);
+        palCtx.fillRect(320, 275, 115, 165);
+        palCtx.fillRect(380, 35, 65, 85);
+      } else if (palIdx === 3) {
+        palCtx.fillStyle = '#D95D48';
+        palCtx.fillRect(285, 30, 175, 405);
+        // Keep West Bank & Gaza green
+        palCtx.fillStyle = '#009B72';
+        palCtx.beginPath(); palCtx.ellipse(395, 215, 42, 68, 0, 0, Math.PI*2); palCtx.fill();
+        palCtx.fillRect(292, 260, 26, 46);
+      } else if (palIdx === 4) {
+        palCtx.fillStyle = '#D95D48';
+        palCtx.fillRect(285, 30, 175, 405);
+        palCtx.fillStyle = 'rgba(0, 155, 114, 0.72)';
+        palCtx.beginPath(); palCtx.ellipse(395, 215, 34, 58, 0, 0, Math.PI*2); palCtx.fill();
+        palCtx.fillRect(294, 263, 22, 42);
+      } else {
+        palCtx.fillStyle = '#D95D48';
+        palCtx.fillRect(285, 30, 175, 405);
+        // Fragmented West Bank enclaves + blockaded Gaza
+        palCtx.fillStyle = '#009B72';
+        [[385,175,14],[402,202,13],[388,232,14],[395,258,12]].forEach(([x,y,r]) => {
+          palCtx.beginPath(); palCtx.arc(x,y,r,0,Math.PI*2); palCtx.fill();
+        });
+        palCtx.fillRect(295, 265, 20, 38);
+      }
+      palCtx.restore();
+
+      // Kudüs pulsing star marker
+      const pulse = 7 + Math.sin(animT * 0.1) * 3;
+      palCtx.strokeStyle = '#F0CB5A';
+      palCtx.lineWidth = 2.5;
+      palCtx.beginPath(); palCtx.arc(385, 228, pulse, 0, Math.PI*2); palCtx.stroke();
+      palCtx.fillStyle = '#F0CB5A';
+      palCtx.beginPath(); palCtx.arc(385, 228, 4.5, 0, Math.PI*2); palCtx.fill();
+
+      // City labels & Legend on right side
+      palCtx.fillStyle = '#F0CB5A';
+      palCtx.font = 'bold 14px Segoe UI';
+      palCtx.fillText('★ KUDÜS', 455, 232);
+      palCtx.fillStyle = '#CBE2DE';
+      palCtx.font = '600 12px Segoe UI';
+      palCtx.fillText('● Yafa / Hayfa', 455, 165);
+      palCtx.fillText('● Gazze', 225, 288);
+      palCtx.fillText('● El-Halil', 455, 268);
+
+      // Right-hand Timeline visual milestones
+      const rx = 560;
+      palCtx.fillStyle = 'rgba(255,255,255,0.06)';
+      palCtx.beginPath(); palCtx.roundRect(rx, 42, 255, 376, 16); palCtx.fill();
+      palCtx.fillStyle = '#F0CB5A';
+      palCtx.font = 'bold 14px Segoe UI';
+      palCtx.fillText('TARİHSEL AŞAMALAR', rx + 20, 74);
+
+      PAL_STAGES.forEach((st, idx) => {
+        const yy = 112 + idx * 50;
+        const active = idx === palIdx;
+        palCtx.fillStyle = active ? '#26E0AE' : (idx < palIdx ? '#C4A02D' : 'rgba(255,255,255,0.25)');
+        palCtx.beginPath(); palCtx.arc(rx + 26, yy, active ? 7 : 5, 0, Math.PI*2); palCtx.fill();
+        palCtx.fillStyle = active ? '#fff' : '#9BB5C9';
+        palCtx.font = active ? 'bold 13px Segoe UI' : '600 12px Segoe UI';
+        palCtx.fillText(st.year, rx + 44, yy - 3);
+        palCtx.font = '11px Segoe UI';
+        palCtx.fillStyle = active ? '#F0CB5A' : '#7B96AA';
+        palCtx.fillText(st.title.slice(0, 28) + (st.title.length > 28 ? '…' : ''), rx + 44, yy + 13);
+      });
+    }
+
+    // Master Animation Loop
+    function loop() {
+      animT++;
+      drawTimelineScene();
+      drawMapScene();
+      drawIsraScene();
+      drawPalScene();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>

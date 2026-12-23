@@ -1,0 +1,6 @@
+{
+  "name": "Kudüs Ben'im — Proje ve Kültür Portalı",
+  "description": "Elif Ayas öğretmen rehberliğinde Kudüs Ben'im projesi öğrenci takip, eğitim oyunları ve Kudüs kültür arşivi portalı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

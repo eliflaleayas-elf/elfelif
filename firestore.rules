@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Hardened Global Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Bootstrapped teacher admin (Elif Ayas) or pre-registered /admins/{uid}
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'eliflaleayas@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedList() {
+      return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 100;
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // ---------------------------------------------------------
+    function isValidStudentFields(data) {
+      return data.keys().hasAll([
+          'name', 'status', 'attendanceCount', 'completedTasks',
+          'note', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'status', 'attendanceCount', 'completedTasks',
+          'quizScore', 'correctAnswers',
+          'note', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.status is string && data.status in ['devam', 'takipte', 'ayrildi']
+        && data.attendanceCount is int && data.attendanceCount >= 0 && data.attendanceCount <= 500
+        && data.completedTasks is int && data.completedTasks >= 0 && data.completedTasks <= 500
+        && (!('quizScore' in data) || (data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 5000))
+        && (!('correctAnswers' in data) || (data.correctAnswers is int && data.correctAnswers >= 0 && data.correctAnswers <= 1000))
+        && data.note is string && data.note.size() <= 300
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentAdmin(data) {
+      return isSignedIn()
+        && isValidStudentFields(data)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isStudentCheckInAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['attendanceCount', 'updatedAt'])
+        && incoming().attendanceCount == existing().attendanceCount + 1
+        && incoming().updatedBy == existing().updatedBy;
+    }
+
+    function isStudentQuizRewardAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['quizScore', 'correctAnswers', 'updatedAt'])
+        && (
+          ('quizScore' in existing())
+            ? incoming().quizScore == existing().quizScore + 5
+            : incoming().quizScore == 5
+        )
+        && (
+          ('correctAnswers' in existing())
+            ? incoming().correctAnswers == existing().correctAnswers + 1
+            : incoming().correctAnswers == 1
+        )
+        && incoming().updatedBy == existing().updatedBy;
+    }
+
+    function isValidGame(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'title', 'description', 'category', 'url',
+          'difficulty', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'category', 'url',
+          'difficulty', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.category is string && data.category in [
+          'Bilgi Yarışması', 'Kelime Oyunu', 'Eşleştirme', 'Harita & Keşif', 'Etkinlik'
+        ]
+        && data.url is string && data.url.size() <= 500 && (data.url == '' || data.url.matches('^https://[^\\s]+$'))
+        && data.difficulty is string && data.difficulty in ['Kolay', 'Orta', 'Zor']
+        && data.addedBy is string && isValidId(data.addedBy) && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWisdomItem(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'type', 'title', 'content', 'source',
+          'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'type', 'title', 'content', 'source',
+          'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.type is string && data.type in ['soz', 'siir', 'kavram', 'not']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1200
+        && data.source is string && data.source.size() <= 120
+        && data.addedBy is string && isValidId(data.addedBy) && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return isSignedIn()
+        && data.keys().hasAll([
+          'title', 'body', 'pinned', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'body', 'pinned', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 800
+        && data.pinned is bool
+        && data.addedBy is string && isValidId(data.addedBy) && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /students/{studentId}
+    // Tier 1 (Teacher Admin): Full CRUD
+    // Tier 2 (Student Portal Visit): Strictly +1 attendance OR +5 quiz points only
+    // ---------------------------------------------------------
+    match /students/{studentId} {
+      allow get: if isValidId(studentId);
+      allow list: if isBoundedList();
+
+      allow create: if isValidStudentAdmin(incoming())
+        && isValidId(studentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidStudentFields(incoming())
+        && isValidId(studentId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isStudentCheckInAction() ||
+          isStudentQuizRewardAction() ||
+          (
+            isValidStudentAdmin(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'status', 'attendanceCount', 'completedTasks',
+              'quizScore', 'correctAnswers', 'note', 'updatedBy', 'updatedAt'
+            ]) &&
+            isAdmin()
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(studentId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /games/{gameId}
+    // Publicly viewable educational games; teacher-only writes
+    // ---------------------------------------------------------
+    match /games/{gameId} {
+      allow get: if isValidId(gameId);
+      allow list: if isBoundedList();
+
+      allow create: if isValidGame(incoming())
+        && isValidId(gameId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidGame(incoming())
+        && isSignedIn()
+        && isValidId(gameId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'category', 'url', 'difficulty', 'addedBy', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(gameId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /wisdomItems/{itemId}
+    // Publicly viewable Jerusalem quotes/poems/concepts/notes; teacher-only writes
+    // ---------------------------------------------------------
+    match /wisdomItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if isBoundedList();
+
+      allow create: if isValidWisdomItem(incoming())
+        && isValidId(itemId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidWisdomItem(incoming())
+        && isSignedIn()
+        && isValidId(itemId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'title', 'content', 'source', 'addedBy', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(itemId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /announcements/{announcementId}
+    // Publicly viewable teacher announcements; teacher-only writes
+    // ---------------------------------------------------------
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if isBoundedList();
+
+      allow create: if isValidAnnouncement(incoming())
+        && isValidId(announcementId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidAnnouncement(incoming())
+        && isSignedIn()
+        && isValidId(announcementId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'body', 'pinned', 'addedBy', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(announcementId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /admins/{adminUid}
+    // Isolated admin allowlist; self-read only, no client writes
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
